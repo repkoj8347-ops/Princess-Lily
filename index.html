@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+  />
+  <title>Princess Lily and the Magic Crown</title>
+  <style>
+    /* ======================= CSS styling ======================= */
+    :root {
+      --ui-bg: rgba(20, 30, 55, 0.72);
+      --ui-border: rgba(255, 255, 255, 0.28);
+      --btn-bg: rgba(255, 255, 255, 0.16);
+      --btn-bg-pressed: rgba(255, 255, 255, 0.35);
+      --text: #ffffff;
+      --accent: #ffd54d;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #6cb7ff;
+      font-family: "Courier New", Courier, monospace;
+      color: var(--text);
+      touch-action: manipulation; /* iPad/WebView-safe default */
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #gameWrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none; /* disable gestures on gameplay area */
+    }
+
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 12;
+      background: var(--ui-bg);
+      border: 2px solid var(--ui-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      line-height: 1.4;
+      font-size: 15px;
+      pointer-events: none;
+      min-width: 230px;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    #message {
+      position: absolute;
+      top: 88px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      background: rgba(0, 0, 0, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 16px;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      text-shadow: 1px 1px 0 #000;
+      transition: opacity 0.15s linear;
+    }
+
+    #controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 14px;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .cluster {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .ctrl {
+      width: 96px;
+      height: 96px;
+      border-radius: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.5);
+      background: var(--btn-bg);
+      color: #fff;
+      font-size: 27px;
+      font-weight: 700;
+      text-shadow: 1px 1px 0 #000;
+      touch-action: none;
+      outline: none;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .ctrl.pressed {
+      transform: translateY(2px);
+      background: var(--btn-bg-pressed);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.12), rgba(15, 25, 48, 0.72));
+      text-align: center;
+      padding: 18px;
+    }
+
+    .panel {
+      max-width: 760px;
+      width: min(94vw, 760px);
+      background: linear-gradient(180deg, rgba(26, 44, 88, 0.95), rgba(10, 19, 39, 0.95));
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
+      padding: 18px 16px;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .title {
+      margin: 4px 0 10px;
+      font-size: clamp(26px, 4vw, 44px);
+      color: #ffd7ef;
+    }
+
+    .subtitle {
+      margin: 0 0 12px;
+      font-size: clamp(14px, 2.2vw, 18px);
+      color: #ffecc7;
+    }
+
+    .hint {
+      margin: 8px auto;
+      max-width: 680px;
+      font-size: clamp(13px, 2vw, 16px);
+      line-height: 1.35;
+    }
+
+    .menuBtn {
+      margin-top: 12px;
+      font-size: clamp(18px, 2.6vw, 24px);
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: 12px;
+      border: 3px solid rgba(255, 255, 255, 0.55);
+      color: #fff;
+      background: linear-gradient(180deg, #ff77b2, #e94588);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+      touch-action: manipulation;
+      pointer-events: auto;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .menuBtn:active {
+      transform: translateY(2px);
+    }
+
+    .winStat {
+      font-size: clamp(16px, 2.4vw, 20px);
+      margin: 6px 0;
+      color: #fff1b8;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- ======================= HTML structure ======================= -->
+  <div id="gameWrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud" class="hidden">
+      <div id="hudHearts"></div>
+      <div id="hudGems"></div>
+      <div id="hudCrowns"></div>
+      <div id="hudTimer"></div>
+      <div id="hudBunny"></div>
+    </div>
+
+    <div id="message"></div>
+
+    <div id="controls" class="hidden">
+      <div class="cluster">
+        <button id="btnLeft" class="ctrl" aria-label="Move Left">◀</button>
+        <button id="btnRight" class="ctrl" aria-label="Move Right">▶</button>
+      </div>
+      <div class="cluster">
+        <button id="btnJump" class="ctrl" aria-label="Jump / Glide / Triple Tap Bunny">JUMP</button>
+      </div>
+    </div>
+
+    <div id="startScreen" class="overlay">
+      <div class="panel">
+        <h1 class="title">Princess Lily and the Magic Crown</h1>
+        <p class="subtitle">A friendly retro-style platform adventure (4 levels)</p>
+        <p class="hint">
+          Move with LEFT/RIGHT, tap JUMP to hop (1-second jump), tap JUMP again in the air to float for 2 seconds.<br />
+          Triple-tap JUMP to send Bunny to munch one nearby normal enemy (30s cooldown).<br />
+          Reach 3 checkpoints, defeat the boss by stomping 3 times, and clear all 4 levels!
+        </p>
+        <button id="playBtn" class="menuBtn">Play</button>
+      </div>
+    </div>
+
+    <div id="winScreen" class="overlay hidden">
+      <div class="panel">
+        <h1 class="title">You Win!</h1>
+        <div class="winStat">Gems Collected: <span id="winGems">0</span></div>
+        <div class="winStat">Time Remaining: <span id="winTime">0</span>s</div>
+        <div class="winStat">Total Crowns: <span id="winCrowns">0</span></div>
+        <button id="againBtn" class="menuBtn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    /* ======================= constants ======================= */
+    const MAX_HEARTS = 3;
+    const START_TIMER_SECONDS = 300;
+
+    const GRAVITY = 2200;
+    const PLAYER_SPEED = 235;
+    const JUMP_VELOCITY = -920;
+    const MAX_FALL_SPEED = 980;
+    const STOMP_BOUNCE = -460;
+    const NORMAL_JUMP_MAX_AIR_TIME = 1.0;
+
+    const NORMAL_GLIDE_DURATION = 2.0;
+    const WING_GLIDE_DURATION = 10.0;
+    const WING_POWER_DURATION = 22.0;
+    const GLIDE_GRAVITY_SCALE = 0.22;
+    const GLIDE_FALL_SPEED = 120;
+
+    const DAMAGE_IFRAMES = 1.2;
+    const BUNNY_COOLDOWN_SECONDS = 30;
+    const BUNNY_ATTACK_RANGE = 170;
+    const TRIPLE_TAP_WINDOW_MS = 450;
+
+    const BOSS_TRIGGER_X = 8200;
+    const TOTAL_LEVELS = 4;
+
+    const view = { width: 0, height: 0, dpr: 1 };
+
+    /* ======================= level data ======================= */
+    function createLevelData(levelNumber = 1) {
+      const difficulty = Math.max(0, levelNumber - 1);
+      let staticPlatforms = [
+        { x: 0, y: 540, w: 900, h: 220, isMoving: false },
+        { x: 1040, y: 540, w: 900, h: 220, isMoving: false },
+        { x: 2040, y: 540, w: 1050, h: 220, isMoving: false },
+        { x: 3200, y: 540, w: 930, h: 220, isMoving: false },
+        { x: 4250, y: 540, w: 1000, h: 220, isMoving: false },
+        { x: 5350, y: 540, w: 850, h: 220, isMoving: false },
+        { x: 6310, y: 540, w: 1150, h: 220, isMoving: false },
+        { x: 7580, y: 540, w: 1620, h: 220, isMoving: false },
+
+        { x: 340, y: 450, w: 140, h: 20, isMoving: false },
+        { x: 560, y: 395, w: 140, h: 20, isMoving: false },
+        { x: 780, y: 350, w: 130, h: 20, isMoving: false },
+        { x: 960, y: 470, w: 90, h: 20, isMoving: false },
+
+        { x: 1180, y: 450, w: 150, h: 20, isMoving: false },
+        { x: 1400, y: 395, w: 150, h: 20, isMoving: false },
+        { x: 1620, y: 340, w: 140, h: 20, isMoving: false },
+        { x: 1880, y: 470, w: 90, h: 20, isMoving: false },
+
+        { x: 2140, y: 440, w: 150, h: 20, isMoving: false },
+        { x: 2380, y: 385, w: 150, h: 20, isMoving: false },
+        { x: 2640, y: 330, w: 140, h: 20, isMoving: false },
+        { x: 2920, y: 470, w: 90, h: 20, isMoving: false },
+
+        { x: 3380, y: 430, w: 150, h: 20, isMoving: false },
+        { x: 3610, y: 375, w: 150, h: 20, isMoving: false },
+        { x: 3890, y: 405, w: 150, h: 20, isMoving: false },
+        { x: 4170, y: 470, w: 90, h: 20, isMoving: false },
+
+        { x: 4440, y: 430, w: 150, h: 20, isMoving: false },
+        { x: 4700, y: 375, w: 160, h: 20, isMoving: false },
+        { x: 4980, y: 325, w: 150, h: 20, isMoving: false },
+        { x: 5270, y: 470, w: 90, h: 20, isMoving: false },
+
+        { x: 5560, y: 440, w: 150, h: 20, isMoving: false },
+        { x: 5820, y: 385, w: 150, h: 20, isMoving: false },
+        { x: 6090, y: 330, w: 150, h: 20, isMoving: false },
+        { x: 6220, y: 470, w: 90, h: 20, isMoving: false },
+
+        { x: 6480, y: 430, w: 150, h: 20, isMoving: false },
+        { x: 6760, y: 375, w: 150, h: 20, isMoving: false },
+        { x: 7060, y: 325, w: 150, h: 20, isMoving: false },
+        { x: 7460, y: 470, w: 90, h: 20, isMoving: false },
+
+        { x: 7700, y: 440, w: 160, h: 20, isMoving: false },
+        { x: 7950, y: 385, w: 160, h: 20, isMoving: false },
+
+        { x: 8350, y: 430, w: 500, h: 24, isMoving: false }
+      ];
+
+      let movingPlatforms = [
+        { x: 1950, y: 455, w: 120, h: 20, axis: "y", range: 70, speed: 70 },
+        { x: 5140, y: 410, w: 130, h: 20, axis: "x", range: 140, speed: 90 },
+        { x: 7340, y: 420, w: 130, h: 20, axis: "y", range: 90, speed: 75 }
+      ].map(p => ({
+        ...p,
+        speed: p.speed + difficulty * 14,
+        startX: p.x,
+        startY: p.y,
+        phase: 0,
+        dir: 1,
+        dx: 0,
+        dy: 0,
+        isMoving: true
+      }));
+
+      // Remove helper bridge platforms as difficulty rises.
+      if (levelNumber >= 2) {
+        const removeXs = new Set([960, 1880]);
+        staticPlatforms = staticPlatforms.filter(p => !removeXs.has(p.x));
+      }
+      if (levelNumber >= 3) {
+        const removeXs = new Set([2920, 4170, 5270]);
+        staticPlatforms = staticPlatforms.filter(p => !removeXs.has(p.x));
+      }
+      if (levelNumber >= 4) {
+        const removeXs = new Set([6220, 7460]);
+        staticPlatforms = staticPlatforms.filter(p => !removeXs.has(p.x));
+        movingPlatforms.push({
+          x: 4180,
+          y: 430,
+          w: 120,
+          h: 20,
+          axis: "x",
+          range: 150,
+          speed: 120,
+          startX: 4180,
+          startY: 430,
+          phase: 0,
+          dir: 1,
+          dx: 0,
+          dy: 0,
+          isMoving: true
+        });
+      }
+
+      const checkpoints = [
+        { id: 1, x: 1780, y: 470, respawnX: 1750, respawnY: 488, active: false, reached: false },
+        { id: 2, x: 4320, y: 470, respawnX: 4290, respawnY: 488, active: false, reached: false },
+        { id: 3, x: 6900, y: 470, respawnX: 6870, respawnY: 488, active: false, reached: false }
+      ];
+
+      const gems = [
+        { x: 220, y: 500 }, { x: 320, y: 470 }, { x: 430, y: 430 }, { x: 620, y: 360 },
+        { x: 800, y: 315 }, { x: 1030, y: 440 }, { x: 1160, y: 500 }, { x: 1260, y: 420 },
+        { x: 1480, y: 365 }, { x: 1690, y: 310 }, { x: 1900, y: 440 }, { x: 2150, y: 500 },
+        { x: 2440, y: 350 }, { x: 2680, y: 295 }, { x: 2960, y: 440 }, { x: 3360, y: 500 },
+        { x: 3650, y: 340 }, { x: 3920, y: 370 }, { x: 4200, y: 440 }, { x: 4470, y: 400 },
+        { x: 4740, y: 340 }, { x: 5030, y: 290 }, { x: 5290, y: 440 }, { x: 5600, y: 500 },
+        { x: 5860, y: 350 }, { x: 6120, y: 295 }, { x: 6500, y: 400 }, { x: 6780, y: 340 },
+        { x: 7080, y: 290 }, { x: 7480, y: 440 }, { x: 7720, y: 400 }, { x: 7990, y: 345 }
+      ].map(g => ({ ...g, collected: false }));
+
+      const powerups = [
+        { type: "shield", x: 1430, y: 360, w: 30, h: 30, collected: false },
+        { type: "wing", x: 4720, y: 340, w: 34, h: 30, collected: false },
+        { type: "shield", x: 7040, y: 290, w: 30, h: 30, collected: false }
+      ];
+
+      const enemyTemplates = [
+        { type: "plant", x: 760, y: 488 },
+        { type: "goomba", x: 1240, y: 506, minX: 1100, maxX: 1860, speed: 72 },
+        { type: "skeleton", x: 1690, y: 500, speed: 50 },
+
+        { type: "goomba", x: 2290, y: 506, minX: 2100, maxX: 3000, speed: 70 },
+        { type: "plant", x: 2860, y: 488 },
+        { type: "goomba", x: 3650, y: 341, minX: 3610, maxX: 3760, speed: 60 },
+        { type: "skeleton", x: 3895, y: 365, speed: 46 },
+
+        { type: "goomba", x: 4470, y: 396, minX: 4440, maxX: 4590, speed: 65 },
+        { type: "plant", x: 4800, y: 488 },
+        { type: "skeleton", x: 5600, y: 500, speed: 50 },
+        { type: "goomba", x: 5870, y: 351, minX: 5820, maxX: 5970, speed: 58 },
+        { type: "plant", x: 6080, y: 488 },
+
+        { type: "goomba", x: 6550, y: 506, minX: 6340, maxX: 7380, speed: 75 },
+        { type: "skeleton", x: 6765, y: 335, speed: 48 },
+        { type: "skeleton", x: 7190, y: 500, speed: 52 },
+
+        { type: "plant", x: 7800, y: 488 },
+        { type: "goomba", x: 7980, y: 351, minX: 7950, maxX: 8110, speed: 62 }
+      ];
+
+      if (levelNumber >= 2) {
+        enemyTemplates.push(
+          { type: "plant", x: 2140, y: 488 },
+          { type: "goomba", x: 4740, y: 351, minX: 4700, maxX: 4860, speed: 64 }
+        );
+      }
+      if (levelNumber >= 3) {
+        enemyTemplates.push(
+          { type: "skeleton", x: 3370, y: 500, speed: 54 },
+          { type: "goomba", x: 7070, y: 291, minX: 7060, maxX: 7210, speed: 68 }
+        );
+      }
+      if (levelNumber >= 4) {
+        enemyTemplates.push(
+          { type: "plant", x: 8450, y: 378 },
+          { type: "skeleton", x: 8670, y: 390, speed: 58 }
+        );
+      }
+
+      const enemySpeedScale = 1 + difficulty * 0.17;
+      const enemies = enemyTemplates.map(t => makeEnemyFromTemplate(t, enemySpeedScale));
+
+      return {
+        worldWidth: 9200,
+        staticPlatforms,
+        movingPlatforms,
+        checkpoints,
+        gems,
+        powerups,
+        enemies,
+        levelNumber
+      };
+    }
+
+    function makeEnemyFromTemplate(t, speedScale = 1) {
+      if (t.type === "plant") {
+        return { ...t, w: 36, h: 52, vx: 0, vy: 0, alive: true, onGround: true };
+      }
+      if (t.type === "goomba") {
+        return { ...t, w: 40, h: 34, vx: (t.speed || 70) * speedScale, vy: 0, alive: true, onGround: false };
+      }
+      return { ...t, w: 44, h: 40, vx: -(t.speed || 50) * speedScale, vy: 0, alive: true, onGround: false };
+    }
+
+    /* ======================= state and setup ======================= */
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const ui = {
+      hud: document.getElementById("hud"),
+      hearts: document.getElementById("hudHearts"),
+      gems: document.getElementById("hudGems"),
+      crowns: document.getElementById("hudCrowns"),
+      timer: document.getElementById("hudTimer"),
+      bunny: document.getElementById("hudBunny"),
+      message: document.getElementById("message"),
+      controls: document.getElementById("controls"),
+      startScreen: document.getElementById("startScreen"),
+      winScreen: document.getElementById("winScreen"),
+      playBtn: document.getElementById("playBtn"),
+      againBtn: document.getElementById("againBtn"),
+      winGems: document.getElementById("winGems"),
+      winTime: document.getElementById("winTime"),
+      winCrowns: document.getElementById("winCrowns"),
+      btnLeft: document.getElementById("btnLeft"),
+      btnRight: document.getElementById("btnRight"),
+      btnJump: document.getElementById("btnJump")
+    };
+
+    const input = { left: false, right: false };
+
+    let gameState = "start";
+    let currentLevel = 1;
+    let level = null;
+    let collisionPlatforms = [];
+    let player = null;
+    let bunny = null;
+    let boss = null;
+    let camera = { x: 0 };
+    let levelTimer = START_TIMER_SECONDS;
+    let messageTimer = 0;
+    let messageText = "";
+    let crownRain = [];
+    let jumpTapTimes = [];
+    let victoryTriggered = false;
+    let campaignGems = 0;
+    let campaignCrowns = 0;
+    let campaignFinalTime = 0;
+    let lastTime = performance.now();
+
+    function resizeCanvas() {
+      view.width = window.innerWidth;
+      view.height = window.innerHeight;
+      view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(view.width * view.dpr);
+      canvas.height = Math.floor(view.height * view.dpr);
+      canvas.style.width = view.width + "px";
+      canvas.style.height = view.height + "px";
+      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener("resize", resizeCanvas, { passive: true });
+    resizeCanvas();
+
+    function resetGameData(resetCampaign = false) {
+      if (resetCampaign) {
+        campaignGems = 0;
+        campaignCrowns = 0;
+        campaignFinalTime = 0;
+      }
+
+      level = createLevelData(currentLevel);
+      collisionPlatforms = [...level.staticPlatforms, ...level.movingPlatforms];
+
+      player = {
+        x: 80,
+        y: 488,
+        w: 34,
+        h: 52,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: false,
+        standingPlatform: null,
+
+        hearts: MAX_HEARTS,
+        invTime: 0,
+        shield: false,
+
+        gems: 0,
+        crowns: 0,
+
+        glideUsed: false,
+        gliding: false,
+        glideTime: 0,
+        airTime: 0,
+        wingTimer: 0,
+
+        respawnX: 80,
+        respawnY: 488
+      };
+
+      bunny = {
+        x: 50,
+        y: 500,
+        cooldown: 0,
+        attackFxTimer: 0,
+        attackFxX: 0,
+        attackFxY: 0
+      };
+
+      boss = {
+        x: 8500,
+        y: 342,
+        w: 92,
+        h: 88,
+        vy: 0,
+        speed: 86 + (currentLevel - 1) * 18,
+        direction: 1,
+        arenaMin: 8350,
+        arenaMax: 8850,
+        active: false,
+        hits: 0,
+        hitInv: 0,
+        onGround: false,
+        jumpTimer: Math.max(0.8, 1.2 - (currentLevel - 1) * 0.1),
+        defeated: false
+      };
+
+      camera.x = 0;
+      levelTimer = Math.max(180, START_TIMER_SECONDS - (currentLevel - 1) * 30);
+      messageTimer = 0;
+      messageText = "";
+      jumpTapTimes = [];
+      crownRain = [];
+      victoryTriggered = false;
+
+      // Keep total crowns visible in HUD while playing campaign.
+      player.crowns = campaignCrowns;
+    }
+
+    function setUIForState() {
+      if (gameState === "start") {
+        ui.startScreen.classList.remove("hidden");
+        ui.winScreen.classList.add("hidden");
+        ui.hud.classList.add("hidden");
+        ui.controls.classList.add("hidden");
+      } else if (gameState === "playing") {
+        ui.startScreen.classList.add("hidden");
+        ui.winScreen.classList.add("hidden");
+        ui.hud.classList.remove("hidden");
+        ui.controls.classList.remove("hidden");
+      } else {
+        ui.startScreen.classList.add("hidden");
+        ui.winScreen.classList.remove("hidden");
+        ui.hud.classList.remove("hidden");
+        ui.controls.classList.add("hidden");
+      }
+    }
+
+    function startGame() {
+      currentLevel = 1;
+      resetGameData(true);
+      gameState = "playing";
+      setUIForState();
+      showMessage("Level 1: Find checkpoints, then stomp the boss 3 times!", 2.4);
+    }
+
+    function bindTapButton(button, handler) {
+      let lastFire = 0;
+      const run = (e) => {
+        if (e) e.preventDefault();
+        const now = performance.now();
+        if (now - lastFire < 220) return;
+        lastFire = now;
+        handler();
+      };
+
+      button.addEventListener("click", run, { passive: false });
+      button.addEventListener("pointerup", run, { passive: false });
+      button.addEventListener("touchend", run, { passive: false });
+    }
+
+    bindTapButton(ui.playBtn, startGame);
+    bindTapButton(ui.againBtn, startGame);
+
+    resetGameData(true);
+    setUIForState();
+
+    function intersects(ax, ay, aw, ah, bx, by, bw, bh) {
+      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+    }
+
+    function isSolidAt(x, y) {
+      for (const p of collisionPlatforms) {
+        if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return true;
+      }
+      return false;
+    }
+
+    function hurtPlayer(sourceX) {
+      if (player.invTime > 0) return;
+
+      if (player.shield) {
+        player.shield = false;
+        player.invTime = 0.9;
+        showMessage("Pink gem shield blocked the hit!");
+      } else {
+        player.hearts -= 1;
+        player.invTime = DAMAGE_IFRAMES;
+        showMessage("Ouch! Lily lost a heart.");
+      }
+
+      const knock = player.x + player.w * 0.5 < sourceX ? -220 : 220;
+      player.vx = knock;
+      player.vy = -300;
+
+      if (player.hearts <= 0) {
+        respawnPlayer("Respawn at checkpoint!");
+      }
+    }
+
+    function respawnPlayer(note) {
+      player.x = player.respawnX;
+      player.y = player.respawnY;
+      player.vx = 0;
+      player.vy = 0;
+      player.onGround = false;
+      player.standingPlatform = null;
+
+      player.hearts = MAX_HEARTS;
+      player.invTime = 1.0;
+      player.shield = false;
+
+      player.gliding = false;
+      player.glideUsed = false;
+      player.glideTime = 0;
+      player.airTime = 0;
+      player.wingTimer = 0;
+
+      levelTimer = Math.max(180, START_TIMER_SECONDS - (currentLevel - 1) * 30);
+      showMessage(note || "Respawned!");
+    }
+
+    function handleJumpPress() {
+      const now = performance.now();
+      jumpTapTimes = jumpTapTimes.filter(t => now - t < TRIPLE_TAP_WINDOW_MS);
+      jumpTapTimes.push(now);
+      if (jumpTapTimes.length >= 3) {
+        jumpTapTimes = [];
+        triggerBunnyAttack();
+        return;
+      }
+
+      if (gameState !== "playing") return;
+
+      if (player.onGround) {
+        player.vy = JUMP_VELOCITY;
+        player.onGround = false;
+        player.gliding = false;
+        player.glideUsed = false;
+        player.glideTime = 0;
+        player.airTime = 0;
+        return;
+      }
+
+      if (!player.glideUsed) {
+        player.glideUsed = true;
+        player.gliding = true;
+        player.glideTime = 0;
+        if (player.vy > GLIDE_FALL_SPEED) player.vy = GLIDE_FALL_SPEED;
+      }
+    }
+
+    function updateMovingPlatforms(dt) {
+      for (const p of level.movingPlatforms) {
+        const oldX = p.x;
+        const oldY = p.y;
+
+        p.phase += p.dir * p.speed * dt;
+        if (Math.abs(p.phase) > p.range) {
+          p.phase = Math.sign(p.phase) * p.range;
+          p.dir *= -1;
+        }
+
+        p.x = p.startX + (p.axis === "x" ? p.phase : 0);
+        p.y = p.startY + (p.axis === "y" ? p.phase : 0);
+
+        p.dx = p.x - oldX;
+        p.dy = p.y - oldY;
+      }
+    }
+
+    function updatePlayer(dt) {
+      if (player.standingPlatform && player.standingPlatform.isMoving) {
+        player.x += player.standingPlatform.dx;
+        player.y += player.standingPlatform.dy;
+      }
+      player.standingPlatform = null;
+
+      if (!player.onGround) {
+        player.airTime += dt;
+      }
+
+      const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      player.vx = move * PLAYER_SPEED;
+      if (move !== 0) player.facing = move;
+
+      const gravityNow = player.gliding ? GRAVITY * GLIDE_GRAVITY_SCALE : GRAVITY;
+      player.vy += gravityNow * dt;
+
+      // Cap a normal jump to roughly 1 second before forcing a quick descent.
+      if (!player.gliding && !player.onGround && player.airTime >= NORMAL_JUMP_MAX_AIR_TIME) {
+        if (player.vy < 160) player.vy = 160;
+        player.vy += GRAVITY * 1.4 * dt;
+      }
+
+      if (player.gliding && player.vy > GLIDE_FALL_SPEED) player.vy = GLIDE_FALL_SPEED;
+      if (player.vy > MAX_FALL_SPEED) player.vy = MAX_FALL_SPEED;
+
+      player.x += player.vx * dt;
+      for (const p of collisionPlatforms) {
+        if (intersects(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+          if (player.vx > 0) player.x = p.x - player.w;
+          else if (player.vx < 0) player.x = p.x + p.w;
+        }
+      }
+
+      const prevY = player.y;
+      const prevBottom = prevY + player.h;
+      player.y += player.vy * dt;
+      player.onGround = false;
+
+      for (const p of collisionPlatforms) {
+        if (!intersects(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) continue;
+
+        if (player.vy > 0 && prevBottom <= p.y + 8) {
+          player.y = p.y - player.h;
+          player.vy = 0;
+          player.onGround = true;
+          player.standingPlatform = p.isMoving ? p : null;
+        } else if (player.vy < 0 && prevY >= p.y + p.h - 8) {
+          player.y = p.y + p.h;
+          player.vy = 0;
+        }
+      }
+
+      if (player.onGround) {
+        player.gliding = false;
+        player.glideUsed = false;
+        player.glideTime = 0;
+        player.airTime = 0;
+      }
+
+      const maxGlide = player.wingTimer > 0 ? WING_GLIDE_DURATION : NORMAL_GLIDE_DURATION;
+      if (player.gliding) {
+        player.glideTime += dt;
+        if (player.glideTime >= maxGlide) {
+          player.gliding = false;
+        }
+      }
+
+      if (player.y > 980) {
+        respawnPlayer("Careful! Lily fell into a gap.");
+      }
+
+      if (player.x < 0) player.x = 0;
+      if (player.x > level.worldWidth - player.w) player.x = level.worldWidth - player.w;
+    }
+
+    function processCheckpoints() {
+      for (const cp of level.checkpoints) {
+        const hit = intersects(player.x, player.y, player.w, player.h, cp.x - 6, cp.y, 24, 78);
+        if (!hit) continue;
+
+        const becameNew = player.respawnX !== cp.respawnX || player.respawnY !== cp.respawnY;
+        if (becameNew) {
+          for (const other of level.checkpoints) other.active = false;
+          cp.active = true;
+          cp.reached = true;
+          player.respawnX = cp.respawnX;
+          player.respawnY = cp.respawnY;
+          showMessage(`Checkpoint ${cp.id} reached!`);
+        }
+      }
+    }
+
+    function processCollectibles() {
+      for (const gem of level.gems) {
+        if (gem.collected) continue;
+        const cx = player.x + player.w * 0.5;
+        const cy = player.y + player.h * 0.5;
+        const d = Math.hypot(gem.x - cx, gem.y - cy);
+        if (d < 26) {
+          gem.collected = true;
+          player.gems += 1;
+        }
+      }
+
+      for (const p of level.powerups) {
+        if (p.collected) continue;
+        if (!intersects(player.x, player.y, player.w, player.h, p.x - p.w / 2, p.y - p.h / 2, p.w, p.h)) continue;
+
+        p.collected = true;
+        if (p.type === "shield") {
+          player.shield = true;
+          showMessage("Pink Gem Power-Up: Shield ready!");
+        } else {
+          player.wingTimer = WING_POWER_DURATION;
+          showMessage("Wing Power-Up: Glide boosted to 10 seconds!");
+        }
+      }
+    }
+
+    function updateCamera(dt) {
+      const target = Math.max(0, Math.min(level.worldWidth - view.width, player.x - view.width * 0.35));
+      camera.x += (target - camera.x) * Math.min(1, dt * 6);
+    }
+
+    function updateBunny(dt) {
+      const targetX = player.x - player.facing * 26;
+      const targetY = player.y + 12;
+      bunny.x += (targetX - bunny.x) * Math.min(1, dt * 8);
+      bunny.y += (targetY - bunny.y) * Math.min(1, dt * 8);
+
+      if (bunny.cooldown > 0) bunny.cooldown = Math.max(0, bunny.cooldown - dt);
+      if (bunny.attackFxTimer > 0) bunny.attackFxTimer = Math.max(0, bunny.attackFxTimer - dt);
+    }
+
+    function triggerBunnyAttack() {
+      if (gameState !== "playing") return;
+      if (bunny.cooldown > 0) {
+        showMessage(`Bunny recharging: ${Math.ceil(bunny.cooldown)}s`);
+        return;
+      }
+
+      let bestEnemy = null;
+      let bestDist = Infinity;
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+
+      for (const e of level.enemies) {
+        if (!e.alive) continue;
+        if (e.type === "plant") continue;
+        const ex = e.x + e.w * 0.5;
+        const ey = e.y + e.h * 0.5;
+        const d = Math.hypot(ex - px, ey - py);
+        if (d < BUNNY_ATTACK_RANGE && d < bestDist) {
+          bestDist = d;
+          bestEnemy = e;
+        }
+      }
+
+      if (!bestEnemy) {
+        showMessage("No normal enemy nearby for Bunny.");
+        return;
+      }
+
+      bestEnemy.alive = false;
+      bunny.cooldown = BUNNY_COOLDOWN_SECONDS;
+      bunny.attackFxTimer = 0.45;
+      bunny.attackFxX = bestEnemy.x + bestEnemy.w * 0.5;
+      bunny.attackFxY = bestEnemy.y + bestEnemy.h * 0.5;
+      showMessage("Bunny attack! Munch!");
+    }
+
+    function updateEnemies(dt) {
+      for (const e of level.enemies) {
+        if (!e.alive) continue;
+        if (e.type === "plant") continue;
+
+        e.x += e.vx * dt;
+        for (const p of collisionPlatforms) {
+          if (!intersects(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) continue;
+          if (e.vx > 0) e.x = p.x - e.w - 0.1;
+          else e.x = p.x + p.w + 0.1;
+          e.vx *= -1;
+        }
+
+        if (e.type === "goomba") {
+          if (e.x < e.minX) {
+            e.x = e.minX;
+            e.vx = Math.abs(e.vx);
+          } else if (e.x + e.w > e.maxX) {
+            e.x = e.maxX - e.w;
+            e.vx = -Math.abs(e.vx);
+          }
+        }
+
+        if (e.type === "skeleton") {
+          const aheadX = e.vx > 0 ? e.x + e.w + 3 : e.x - 3;
+          const footY = e.y + e.h + 4;
+          if (!isSolidAt(aheadX, footY)) {
+            e.vx *= -1;
+          }
+        }
+
+        const prevY = e.y;
+        const prevBottom = prevY + e.h;
+        e.vy += GRAVITY * dt;
+        if (e.vy > MAX_FALL_SPEED) e.vy = MAX_FALL_SPEED;
+        e.y += e.vy * dt;
+        e.onGround = false;
+
+        for (const p of collisionPlatforms) {
+          if (!intersects(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) continue;
+          if (e.vy > 0 && prevBottom <= p.y + 8) {
+            e.y = p.y - e.h;
+            e.vy = 0;
+            e.onGround = true;
+          } else if (e.vy < 0 && prevY >= p.y + p.h - 8) {
+            e.y = p.y + p.h;
+            e.vy = 0;
+          }
+        }
+
+        if (e.y > 980) e.alive = false;
+      }
+    }
+
+    function processEnemyPlayerContacts() {
+      for (const e of level.enemies) {
+        if (!e.alive) continue;
+        if (!intersects(player.x, player.y, player.w, player.h, e.x, e.y, e.w, e.h)) continue;
+
+        const playerBottom = player.y + player.h;
+        const stomp = e.type !== "plant" && player.vy > 130 && playerBottom <= e.y + 16;
+
+        if (stomp) {
+          e.alive = false;
+          player.vy = STOMP_BOUNCE;
+          showMessage("Nice stomp!");
+        } else {
+          hurtPlayer(e.x + e.w * 0.5);
+        }
+      }
+    }
+
+    function updateBoss(dt) {
+      if (!boss.active && player.x >= BOSS_TRIGGER_X) {
+        boss.active = true;
+        showMessage("Boss battle! Stomp the head 3 times!");
+      }
+      if (!boss.active) return;
+
+      if (boss.hitInv > 0) boss.hitInv = Math.max(0, boss.hitInv - dt);
+
+      if (boss.defeated) {
+        boss.x += 220 * dt;
+        boss.y -= 280 * dt;
+        if (!victoryTriggered && (boss.y + boss.h < -120 || boss.x > level.worldWidth + 200)) {
+          triggerVictory();
+        }
+        return;
+      }
+
+      boss.x += boss.direction * boss.speed * dt;
+      if (boss.x < boss.arenaMin) {
+        boss.x = boss.arenaMin;
+        boss.direction = 1;
+      }
+      if (boss.x + boss.w > boss.arenaMax) {
+        boss.x = boss.arenaMax - boss.w;
+        boss.direction = -1;
+      }
+
+      boss.jumpTimer -= dt;
+      if (boss.jumpTimer <= 0 && boss.onGround) {
+        boss.vy = -760;
+        boss.onGround = false;
+        boss.jumpTimer = Math.max(0.8, 1.8 - boss.hits * 0.2);
+      }
+
+      const prevY = boss.y;
+      const prevBottom = prevY + boss.h;
+      boss.vy += GRAVITY * dt;
+      if (boss.vy > MAX_FALL_SPEED) boss.vy = MAX_FALL_SPEED;
+      boss.y += boss.vy * dt;
+      boss.onGround = false;
+
+      for (const p of collisionPlatforms) {
+        if (!intersects(boss.x, boss.y, boss.w, boss.h, p.x, p.y, p.w, p.h)) continue;
+        if (boss.vy > 0 && prevBottom <= p.y + 8) {
+          boss.y = p.y - boss.h;
+          boss.vy = 0;
+          boss.onGround = true;
+        } else if (boss.vy < 0 && prevY >= p.y + p.h - 8) {
+          boss.y = p.y + p.h;
+          boss.vy = 0;
+        }
+      }
+    }
+
+    function processBossContact() {
+      if (!boss.active || boss.defeated) return;
+      if (!intersects(player.x, player.y, player.w, player.h, boss.x, boss.y, boss.w, boss.h)) return;
+
+      const playerBottom = player.y + player.h;
+      const stompBoss = player.vy > 140 && playerBottom <= boss.y + 22 && boss.hitInv <= 0;
+
+      if (stompBoss) {
+        boss.hits += 1;
+        boss.hitInv = 0.55;
+        boss.speed += 26;
+        player.vy = -620;
+        player.y = boss.y - player.h - 1;
+        showMessage(`Boss hit ${boss.hits}/3!`);
+
+        if (boss.hits >= 3) {
+          boss.defeated = true;
+          showMessage("Boss defeated! Crowns incoming!");
+        }
+      } else {
+        hurtPlayer(boss.x + boss.w * 0.5);
+      }
+    }
+
+    function triggerVictory() {
+      if (victoryTriggered) return;
+      victoryTriggered = true;
+
+      const timeLeft = Math.max(0, Math.floor(levelTimer));
+      const crownsFromGems = player.gems;
+      const crownsFromTime = Math.floor(timeLeft / 10);
+      const levelCrowns = 1 + crownsFromGems + crownsFromTime;
+
+      campaignGems += player.gems;
+      campaignCrowns += levelCrowns;
+      campaignFinalTime = timeLeft;
+      player.crowns = campaignCrowns;
+
+      if (currentLevel < TOTAL_LEVELS) {
+        const completedLevel = currentLevel;
+        currentLevel += 1;
+        resetGameData(false);
+        gameState = "playing";
+        setUIForState();
+        showMessage(`Level ${completedLevel} complete! Starting Level ${currentLevel}...`, 2.8);
+        return;
+      }
+
+      gameState = "win";
+
+      spawnCrownRain(campaignCrowns);
+
+      ui.winGems.textContent = String(campaignGems);
+      ui.winTime.textContent = String(campaignFinalTime);
+      ui.winCrowns.textContent = String(campaignCrowns);
+
+      setUIForState();
+      showMessage("You cleared all 4 levels and won the Magic Crown!", 3.2);
+    }
+
+    function spawnCrownRain(total) {
+      crownRain = [];
+      for (let i = 0; i < total; i++) {
+        crownRain.push({
+          x: Math.random() * view.width,
+          y: -Math.random() * 650 - 30,
+          vy: 120 + Math.random() * 180,
+          rot: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 3.3,
+          delay: i === 0 ? 0 : Math.random() * 2.4,
+          size: i === 0 ? 26 : 14 + Math.random() * 10
+        });
+      }
+    }
+
+    function updateCrownRain(dt) {
+      for (const c of crownRain) {
+        if (c.delay > 0) {
+          c.delay -= dt;
+          continue;
+        }
+        c.y += c.vy * dt;
+        c.rot += c.spin * dt;
+        if (c.y > view.height + 50) {
+          c.y = -30 - Math.random() * 150;
+          c.x = Math.random() * view.width;
+        }
+      }
+    }
+
+    function drawBackground() {
+      const sky = ctx.createLinearGradient(0, 0, 0, view.height);
+      sky.addColorStop(0, "#8ad7ff");
+      sky.addColorStop(0.6, "#a9e8ff");
+      sky.addColorStop(1, "#d7f7ff");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, view.width, view.height);
+
+      ctx.fillStyle = "#ffe88e";
+      ctx.beginPath();
+      ctx.arc(view.width - 120, 90, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      const offFar = (camera.x * 0.2) % 520;
+      ctx.fillStyle = "#8bcf8b";
+      for (let i = -1; i < Math.ceil(view.width / 520) + 2; i++) {
+        const x = i * 520 - offFar;
+        ctx.beginPath();
+        ctx.moveTo(x, view.height);
+        ctx.lineTo(x + 220, view.height - 180);
+        ctx.lineTo(x + 520, view.height);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const offNear = (camera.x * 0.4) % 420;
+      ctx.fillStyle = "#6db56d";
+      for (let i = -1; i < Math.ceil(view.width / 420) + 2; i++) {
+        const x = i * 420 - offNear;
+        ctx.beginPath();
+        ctx.moveTo(x, view.height);
+        ctx.lineTo(x + 160, view.height - 130);
+        ctx.lineTo(x + 420, view.height);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const cloudOffset = (camera.x * 0.12) % 360;
+      for (let i = -1; i < 6; i++) {
+        const cx = i * 360 - cloudOffset + 80;
+        const cy = 100 + (i % 2) * 40;
+        drawCloud(cx, cy);
+      }
+    }
+
+    function drawCloud(x, y) {
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.arc(x + 24, y - 10, 18, 0, Math.PI * 2);
+      ctx.arc(x + 48, y, 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawPlatform(p) {
+      const px = Math.round(p.x);
+      const py = Math.round(p.y);
+
+      if (p.h >= 100) {
+        ctx.fillStyle = "#6b4c2f";
+        ctx.fillRect(px, py, p.w, p.h);
+        ctx.fillStyle = "#7dc15f";
+        ctx.fillRect(px, py, p.w, 18);
+      } else {
+        ctx.fillStyle = p.isMoving ? "#6a6aff" : "#8f6b47";
+        ctx.fillRect(px, py, p.w, p.h);
+        ctx.fillStyle = p.isMoving ? "#9ea2ff" : "#b78c62";
+        ctx.fillRect(px, py, p.w, 6);
+      }
+    }
+
+    function drawCheckpoint(cp) {
+      const poleX = cp.x;
+      const poleY = cp.y;
+      const flagColor = cp.active ? "#ffd85a" : cp.reached ? "#9fd87a" : "#d0d0d0";
+
+      ctx.fillStyle = "#dddddd";
+      ctx.fillRect(poleX, poleY, 4, 72);
+
+      ctx.fillStyle = flagColor;
+      ctx.fillRect(poleX + 4, poleY + 8, 24, 14);
+
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      ctx.fillRect(poleX + 4, poleY + 8, 24, 3);
+    }
+
+    function drawGem(gem) {
+      if (gem.collected) return;
+      const x = gem.x, y = gem.y;
+      ctx.fillStyle = "#42ecff";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 11);
+      ctx.lineTo(x + 11, y);
+      ctx.lineTo(x, y + 11);
+      ctx.lineTo(x - 11, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#caffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function drawPowerup(p) {
+      if (p.collected) return;
+      const x = p.x, y = p.y;
+      if (p.type === "shield") {
+        ctx.fillStyle = "#ff73bf";
+        ctx.beginPath();
+        ctx.moveTo(x, y - 14);
+        ctx.lineTo(x + 12, y - 5);
+        ctx.lineTo(x + 8, y + 12);
+        ctx.lineTo(x - 8, y + 12);
+        ctx.lineTo(x - 12, y - 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#ffd0eb";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(x - 6, y, 11, 6, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(x + 8, y, 11, 6, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffd2f0";
+        ctx.fillRect(x - 2, y - 8, 4, 16);
+      }
+    }
+
+    function drawPlayer() {
+      if (player.invTime > 0 && Math.floor(player.invTime * 16) % 2 === 0) return;
+
+      const x = Math.round(player.x);
+      const y = Math.round(player.y);
+
+      ctx.fillStyle = "#ffd6b3";
+      ctx.fillRect(x + 9, y + 8, 16, 14);
+
+      ctx.fillStyle = "#6d3d1f";
+      ctx.fillRect(x + 7, y + 4, 20, 8);
+      ctx.fillRect(x + 6, y + 12, 4, 10);
+      ctx.fillRect(x + 24, y + 12, 4, 10);
+
+      ctx.fillStyle = "#222";
+      ctx.fillRect(x + 12, y + 14, 2, 2);
+      ctx.fillRect(x + 20, y + 14, 2, 2);
+
+      ctx.fillStyle = "#ff76b4";
+      ctx.fillRect(x + 6, y + 24, 22, 18);
+      ctx.fillStyle = "#ff9fca";
+      ctx.fillRect(x + 8, y + 26, 18, 5);
+
+      ctx.fillStyle = "#ffd6b3";
+      ctx.fillRect(x + 3, y + 26, 4, 10);
+      ctx.fillRect(x + 27, y + 26, 4, 10);
+
+      ctx.fillStyle = "#f2f2f2";
+      ctx.fillRect(x + 10, y + 42, 5, 10);
+      ctx.fillRect(x + 19, y + 42, 5, 10);
+
+      ctx.fillStyle = "#ffd54d";
+      ctx.fillRect(x + 16, y + 2, 4, 3);
+    }
+
+    function drawBunny() {
+      const x = Math.round(bunny.x);
+      const y = Math.round(bunny.y);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x - 10, y, 20, 14);
+      ctx.fillRect(x + 8, y - 4, 10, 10);
+
+      ctx.fillRect(x + 10, y - 14, 3, 10);
+      ctx.fillRect(x + 14, y - 14, 3, 10);
+
+      ctx.fillStyle = "#ffb8d8";
+      ctx.fillRect(x + 11, y - 12, 1, 7);
+      ctx.fillRect(x + 15, y - 12, 1, 7);
+
+      ctx.fillStyle = "#222";
+      ctx.fillRect(x + 15, y - 1, 2, 2);
+
+      if (bunny.attackFxTimer > 0) {
+        const t = bunny.attackFxTimer / 0.45;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, t);
+        ctx.strokeStyle = "#fff487";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(bunny.attackFxX, bunny.attackFxY, 14 + (1 - t) * 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawEnemy(e) {
+      if (!e.alive) return;
+      const x = Math.round(e.x);
+      const y = Math.round(e.y);
+
+      if (e.type === "plant") {
+        ctx.fillStyle = "#2f9a3a";
+        ctx.fillRect(x + 13, y + 20, 10, 32);
+        ctx.fillStyle = "#e45163";
+        ctx.fillRect(x, y, 36, 25);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(x + 6, y + 6, 4, 4);
+        ctx.fillRect(x + 14, y + 10, 4, 4);
+        ctx.fillRect(x + 24, y + 6, 4, 4);
+        return;
+      }
+
+      if (e.type === "goomba") {
+        ctx.fillStyle = "#8d5a36";
+        ctx.fillRect(x + 2, y + 4, 36, 24);
+        ctx.fillStyle = "#5a361f";
+        ctx.fillRect(x + 2, y + 20, 36, 8);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(x + 10, y + 10, 5, 5);
+        ctx.fillRect(x + 24, y + 10, 5, 5);
+        ctx.fillStyle = "#222";
+        ctx.fillRect(x + 12, y + 12, 2, 2);
+        ctx.fillRect(x + 26, y + 12, 2, 2);
+        return;
+      }
+
+      ctx.fillStyle = "#e9f1ef";
+      ctx.fillRect(x + 10, y + 4, 22, 16);
+      ctx.fillStyle = "#2f9663";
+      ctx.fillRect(x + 4, y + 20, 34, 18);
+      ctx.fillStyle = "#9adfb5";
+      ctx.fillRect(x + 8, y + 24, 26, 4);
+      ctx.fillStyle = "#111";
+      ctx.fillRect(x + 14, y + 10, 3, 3);
+      ctx.fillRect(x + 25, y + 10, 3, 3);
+    }
+
+    function drawBoss() {
+      if (!boss.active && camera.x + view.width < 8100) return;
+      const x = Math.round(boss.x);
+      const y = Math.round(boss.y);
+
+      if (boss.hitInv > 0 && Math.floor(boss.hitInv * 18) % 2 === 0) return;
+
+      ctx.fillStyle = "#5a3a8a";
+      ctx.fillRect(x + 8, y + 20, 76, 56);
+      ctx.fillStyle = "#7e5ab6";
+      ctx.fillRect(x + 12, y + 24, 68, 18);
+
+      ctx.fillStyle = "#6b46a4";
+      ctx.fillRect(x + 18, y, 56, 30);
+
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x + 28, y + 10, 8, 8);
+      ctx.fillRect(x + 56, y + 10, 8, 8);
+      ctx.fillStyle = "#111";
+      ctx.fillRect(x + 31, y + 13, 3, 3);
+      ctx.fillRect(x + 59, y + 13, 3, 3);
+
+      ctx.fillStyle = "#ffd54d";
+      ctx.fillRect(x + 40, y - 8, 16, 8);
+      ctx.fillRect(x + 41, y - 12, 4, 4);
+      ctx.fillRect(x + 46, y - 14, 4, 6);
+      ctx.fillRect(x + 51, y - 12, 4, 4);
+    }
+
+    function drawCastle() {
+      const x = 8860;
+      const y = 330;
+      ctx.fillStyle = "#9188a5";
+      ctx.fillRect(x, y, 220, 210);
+
+      ctx.fillStyle = "#7d7491";
+      ctx.fillRect(x - 35, y + 30, 45, 180);
+      ctx.fillRect(x + 210, y + 30, 45, 180);
+
+      ctx.fillStyle = "#ffd54d";
+      ctx.fillRect(x + 100, y + 70, 20, 20);
+
+      ctx.fillStyle = "#4a3a2f";
+      ctx.fillRect(x + 84, y + 130, 52, 80);
+    }
+
+    function drawCrownScreen(x, y, size, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+
+      ctx.fillStyle = "#ffd54d";
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.7, size * 0.5);
+      ctx.lineTo(-size * 0.45, -size * 0.35);
+      ctx.lineTo(-size * 0.12, size * 0.1);
+      ctx.lineTo(0, -size * 0.45);
+      ctx.lineTo(size * 0.12, size * 0.1);
+      ctx.lineTo(size * 0.45, -size * 0.35);
+      ctx.lineTo(size * 0.7, size * 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#fff4a8";
+      ctx.fillRect(-size * 0.6, size * 0.25, size * 1.2, size * 0.22);
+      ctx.restore();
+    }
+
+    function render() {
+      drawBackground();
+
+      ctx.save();
+      ctx.translate(-camera.x, 0);
+
+      for (const p of level.staticPlatforms) drawPlatform(p);
+      for (const p of level.movingPlatforms) drawPlatform(p);
+
+      for (const cp of level.checkpoints) drawCheckpoint(cp);
+      for (const gem of level.gems) drawGem(gem);
+      for (const pu of level.powerups) drawPowerup(pu);
+      for (const e of level.enemies) drawEnemy(e);
+
+      drawCastle();
+      drawBoss();
+      drawBunny();
+      drawPlayer();
+
+      ctx.restore();
+
+      if (gameState === "win") {
+        for (const c of crownRain) {
+          if (c.delay > 0) continue;
+          drawCrownScreen(c.x, c.y, c.size, c.rot);
+        }
+      }
+    }
+
+    function updateHUD() {
+      if (gameState === "start") return;
+
+      const hearts = "❤".repeat(player.hearts) + "♡".repeat(MAX_HEARTS - player.hearts);
+      ui.hearts.textContent = `Hearts: ${hearts}${player.shield ? "  [Shield]" : ""}`;
+      ui.gems.textContent = `Gems: ${player.gems} / ${level.gems.length}  (Total: ${campaignGems + player.gems})`;
+      ui.crowns.textContent = `Crowns: ${player.crowns}  |  Level ${currentLevel}/${TOTAL_LEVELS}`;
+
+      const t = Math.max(0, Math.floor(levelTimer));
+      const mm = Math.floor(t / 60);
+      const ss = String(t % 60).padStart(2, "0");
+      ui.timer.textContent = `Timer: ${mm}:${ss}`;
+
+      const bunnyText = bunny.cooldown > 0 ? `${Math.ceil(bunny.cooldown)}s` : "Ready";
+      const wingText = player.wingTimer > 0 ? ` | Wings: ${Math.ceil(player.wingTimer)}s` : "";
+      ui.bunny.textContent = `Bunny: ${bunnyText}${wingText}`;
+    }
+
+    function showMessage(text, duration = 1.5) {
+      messageText = text;
+      messageTimer = duration;
+      ui.message.textContent = text;
+      ui.message.style.opacity = "1";
+    }
+
+    function updateMessage(dt) {
+      if (messageTimer <= 0) return;
+      messageTimer -= dt;
+      if (messageTimer <= 0) {
+        ui.message.style.opacity = "0";
+      } else {
+        ui.message.textContent = messageText;
+      }
+    }
+
+    function bindHoldButton(button, keyName) {
+      const down = (e) => {
+        if (e) e.preventDefault();
+        input[keyName] = true;
+        button.classList.add("pressed");
+      };
+      const up = (e) => {
+        if (e) e.preventDefault();
+        input[keyName] = false;
+        button.classList.remove("pressed");
+      };
+
+      if ("PointerEvent" in window) {
+        button.addEventListener("pointerdown", down);
+        button.addEventListener("pointerup", up);
+        button.addEventListener("pointercancel", up);
+        button.addEventListener("pointerleave", up);
+      } else {
+        button.addEventListener("touchstart", down, { passive: false });
+        button.addEventListener("touchend", up, { passive: false });
+        button.addEventListener("touchcancel", up, { passive: false });
+
+        button.addEventListener("mousedown", down);
+        button.addEventListener("mouseup", up);
+        button.addEventListener("mouseleave", up);
+      }
+    }
+
+    bindHoldButton(ui.btnLeft, "left");
+    bindHoldButton(ui.btnRight, "right");
+
+    function bindJumpButton(button) {
+      let lastPressTime = 0;
+      const down = (e) => {
+        if (e) e.preventDefault();
+        const now = performance.now();
+        if (now - lastPressTime < 120) return; // prevent duplicate touch+pointer firing
+        lastPressTime = now;
+        button.classList.add("pressed");
+        handleJumpPress();
+      };
+      const up = (e) => {
+        if (e) e.preventDefault();
+        button.classList.remove("pressed");
+      };
+
+      if ("PointerEvent" in window) {
+        button.addEventListener("pointerdown", down);
+        button.addEventListener("pointerup", up);
+        button.addEventListener("pointercancel", up);
+        button.addEventListener("pointerleave", up);
+      } else {
+        button.addEventListener("touchstart", down, { passive: false });
+        button.addEventListener("touchend", up, { passive: false });
+        button.addEventListener("touchcancel", up, { passive: false });
+
+        button.addEventListener("mousedown", down);
+        button.addEventListener("mouseup", up);
+        button.addEventListener("mouseleave", up);
+      }
+    }
+
+    bindJumpButton(ui.btnJump);
+
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowLeft", "ArrowRight", " ", "ArrowUp", "KeyA", "KeyD", "KeyW", "KeyB"].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === "ArrowLeft" || e.code === "KeyA") input.left = true;
+      if (e.code === "ArrowRight" || e.code === "KeyD") input.right = true;
+      if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && !e.repeat) handleJumpPress();
+      if (e.code === "KeyB" && !e.repeat) triggerBunnyAttack();
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") input.left = false;
+      if (e.code === "ArrowRight" || e.code === "KeyD") input.right = false;
+    });
+
+    window.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    function updatePlaying(dt) {
+      if (player.invTime > 0) player.invTime = Math.max(0, player.invTime - dt);
+      if (player.wingTimer > 0) player.wingTimer = Math.max(0, player.wingTimer - dt);
+      levelTimer -= dt;
+
+      if (levelTimer <= 0) {
+        respawnPlayer("Time's up! Timer reset.");
+        return;
+      }
+
+      updateMovingPlatforms(dt);
+      updatePlayer(dt);
+      updateBunny(dt);
+      updateEnemies(dt);
+      updateBoss(dt);
+
+      processCollectibles();
+      processCheckpoints();
+      processEnemyPlayerContacts();
+      processBossContact();
+      updateCamera(dt);
+    }
+
+    function gameLoop(now) {
+      const dt = Math.min(0.033, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (gameState === "playing") {
+        updatePlaying(dt);
+      } else if (gameState === "win") {
+        updateBunny(dt);
+        updateCrownRain(dt);
+      }
+
+      updateMessage(dt);
+      updateHUD();
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
